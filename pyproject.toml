@@ -1,0 +1,22 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cometflow-astro"
+version = "0.1.0a1"
+description = "CPU comet stacking with auditable star masks and held-out tail alignment"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["numpy>=1.26", "astropy>=6", "opencv-python-headless>=4.9", "tifffile>=2024.1", "pillow>=10"]
+[project.optional-dependencies]
+test = ["pytest>=8", "psutil>=5.9"]
+[project.scripts]
+cometflow = "cometflow.cli:main"
+[tool.hatch.build.targets.wheel]
+packages = ["cometflow"]
+[tool.pytest.ini_options]
+addopts = "-p no:cacheprovider"
+[tool.ruff]
+target-version = "py311"

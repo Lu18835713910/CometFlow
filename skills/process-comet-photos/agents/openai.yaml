@@ -1,0 +1,4 @@
+interface:
+  display_name: "CometFlow"
+  short_description: "Stack comet photos and verify apparent tail motion"
+  default_prompt: "Use $process-comet-photos to inspect my FITS lights and compare a head-aligned control with a supported tail correction."
