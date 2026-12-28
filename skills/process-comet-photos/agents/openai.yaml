@@ -1,4 +1,4 @@
 interface:
-  display_name: "CometFlow"
-  short_description: "Stack comet photos and verify apparent tail motion"
-  default_prompt: "Use $process-comet-photos to inspect my FITS lights and compare a head-aligned control with a supported tail correction."
+  display_name: "CometFlow · 彗星摄影后期"
+  short_description: "按观测证据处理彗星照片，检查尾束错位、星点残影和局部细节"
+  default_prompt: "用 $process-comet-photos 先只读检查我的曝光，再用同一裁片对照彗头积分和尾束补偿，说明哪些区域应回退。"

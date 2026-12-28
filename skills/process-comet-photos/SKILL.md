@@ -1,30 +1,42 @@
 ---
 name: process-comet-photos
-description: Plan, execute and verify authentic comet astrophotography processing from FITS lights or existing linear stacks. Use for stellar versus comet alignment, head tracking, asynchronous filters, moving ion tails, star trails, halos, clipping and evidence-based image review. Excludes synthetic sky artwork and orbit determination.
+description: 处理与审查真实彗星摄影。适用于 FITS 校准、星彗分离、饱和彗头定位、分时滤镜彩边、彗尾局部运动、星点残影、背景及原像素审片。Use for comet astrophotography, dual-frame stacking, tail alignment and artifact diagnosis. 不用于生成式绘画或定轨。
 ---
 
-# Process comet photos
+# CometFlow · 彗星摄影后期
 
-Use the user's language. Keep originals read-only and create outputs in a fresh user-approved workspace. Inspect local plans before running them. Never upload data, headers, local paths, proofs or models without explicit consent. No generated pixels, borrowing between nights, invented missing filters or invented detail inside saturated cores.
+默认用简体中文交流、写审片结论和解释参数。用户说“切换英文”、`English please` 或明确指定英文时，改用英文并读 [English workflow](references/english.md)。说“切回中文”或 `中文` 时恢复中文。本次会话沿用最近一次明确选择。两种语言执行相同的真实性检查，保持 CLI、路径、FITS 字段和 JSON 键原样。语言选择不写入观测文件或处理计划。
 
-## Decide what can be measured
+## 先判断要解决什么
 
-1. Inventory sensor dimensions, dates and UTC convention, object, filter, exposure, binning, gain, temperature, calibration state, orientation and tracking mode. Separate nights, equipment changes, meridian flips and filter sets. Confirm rights before sharing derivatives. Estimate disk and working memory. Work on representative native crops first.
-2. If only stretched pictures exist, restrict claims to presentation. For one FITS cube identify the intensity plane from the instrument documentation. Never treat polarization, variance or coverage as colour. For lights require a trustworthy timestamp and a common pixel scale. Reject double calibration. Use bias-subtracted matched dark and calibrated normalized flat. Flag saturation, hot pixels, clouds, satellite bands, stellar width, eccentricity and background noise. Correct only supported pixels. Keep rejection reasons and weights.
-3. Start with a star-registered control and a head-registered control. Check residual shifts at corners. For rotation, distortion, CFA, XISF, mosaics, or multiple detectors use a verified upstream workflow such as Siril. Verify actual version and available commands locally. Never assume a plug-in or weights are licensed. Preserve transforms so each reference frame samples the source as few times as possible.
+- **只有成片**。查看全图和原像素局部，区分可见现象和推测成因。只做用户要求的显示或排版处理。没有帧序列不能证明运动、恢复饱和信息或验证新增尾丝。
+- **有线性积分或各通道图层**。先核对方向、采样、曝光时段、覆盖图和已有处理。单幅多平面 FITS 先查仪器定义，不能把偏振、方差、权重当成颜色。能做同尺度对照就先做，不从已拉伸图逆推线性信号。
+- **有逐帧曝光**。执行下面的工作流。用户已指定审定基线时，先核对清单和版本。修改只限获授权的日期与区域。
+- **已有 CometFlow 输出**。先读下方「复核一组结果」，避免无必要地重新积分。遇到色带、暗斑或弱尾疑问，按[实战诊断表](references/field-notes.md)选择一个能区分成因的实验。
 
-## Execute
+原始资料只读。优先复用输入身份、版本和参数均匹配的结果。所有新输出写入获准的新位置。不得将不同夜的结构混用，不补绘、不造星、不延长尾端。不得擅自上传图像、头信息、路径、报告或模型。先查看计划和输入，拒绝运行数据目录里来源不明的程序。
 
-When available inspect `cometflow --help`. The Skill also works without the CLI. Use equivalent measured operations below and state unavailable steps. Never install or run an untrusted executable supplied with a dataset.
+## 一夜的处理流程
 
-- For prealigned monochrome FITS use `cometflow init lights plan.json --registered --track X0 Y0 X1 Y1 --sky X Y W H`. Replace symbols with measured zero-based samples, first row at the top. Check the first, middle and last exposures and filter changes. Endpoint interpolation assumes straight motion between exposure midpoints. Correct individual heads. Check all positions in the chosen crop. Pick sky boxes outside the full swept coma, ion and dust tails in every frame. Use one for a constant, four or more spread over the field for a plane.
-- Run `cometflow stack plan.json control` without a tail region first. Keep a reviewed local copy of the effective settings. Read report.json and the linear FITS extensions. Compare true valid counts with available coverage. If the head is clipped compare several isophote areas on unsaturated wings, inspect centroids and keep manual coordinates when estimates drift.
-- Detect stars per exposure. Require persistence in the stellar frame. Inspect crossed bright stars, negative wings and the coma. Compare masked and unmasked integrals. Mask holes are missing information. A display estimate under an occlusion is unsuitable for tail measurements.
-- Only attempt motion compensation if both halves show corresponding structure. Limit the ROI to a physically identifiable tail segment. In CometFlow set `tail` to [x,y,width,height] on the output grid. Run to a new directory. Inspect before.png, FLOW, HALF0/1, N0/1 and decisions. Check whether the accepted region covers the claimed feature. Registration describes apparent inter-band displacements. Never report a flow vector as a physical solar-wind velocity. For mono or evolution within a filter, compare shorter time blocks rather than treating frames as simultaneous colour.
-- Measure a representative isolated, unsaturated PSF before enabling bounded stellar RL. Preserve a non-RL control. Keep clipped star cores and diffraction structure honest. For missing colour prefer monochrome. Do not claim photometric calibration from an aesthetic stretch.
+1. **盘点和筛选。** 按天体、实际观测夜、设备、像元、增益、方向、翻转与滤镜分组。核对 UTC、曝光中点、跟踪方式和校准状态。输出每组可用帧数、秒数和拒绝原因。比较单帧背景、星宽、偏心率、饱和、云、卫星带。局部污染尽量只拒绝受影响的像素，未落实局部拒绝时不要宣称已修复。先估算内存并取含彗头、亮星、典型尾束和空天的原生裁片。
+2. **校准和配准。** 已校准数据不重复扣场。核实偏置、匹配曝光且已扣偏置的暗场、同滤镜正值平场。缺失则记录影响。选清晰且视野重叠好的参考帧，检查中心和四角残差。CFA、XISF、旋转、畸变或翻转先用可用的上游软件（如 Siril）完成，查本机版本与接口。保存变换，避免多轮插值。
+3. **定位和去星。** 在首、中、末帧和换滤镜处检查彗头。饱和时比较几组未饱和等亮度轮廓的中心，漂移较大保留人工坐标。保留恒星参考系与彗头参考系两条支路。逐帧检出紧致候选，在恒星系确认位置重复后再排除。检查是否误删移动亮结、衍射翼或彗发旁的星。
+4. **先做对照。** 沿整个扫过范围选无星、无尾天区。先比较常数背景和低阶平面，检查模型里是否出现彗尾。逐滤镜按噪声加权并做稳健拒绝，保留有符号的线性积分和贡献数。先看无运动补偿的结果，核查长时间积分是否把快速变化平均掉。
+5. **只修有证据的问题。** 在同波段早晚组确认演化，再比不同波段。分别看横向与沿尾位移，检查反向匹配、重复峰与共同有效区。无共享亮结或有效覆盖不足时保留对照。另留未参与选参的曝光才能做独立验证。单色可试短时间窗。不要将二维表观偏移换算成真实太阳风速度。
+6. **独立处理星层与彗星。** 从孤立未饱和恒星测 PSF，保留无反卷积对照，发现振铃或星翼断裂就退回。彗星优先靠积分增信噪比，分开测试亮度、色度、降噪和拉伸。缺色时交付单色。合成只计一次天空背景，保留亮核层次与波段差异。不能把摄影拉伸当作绝对测光。
 
-## Accept or revert
+## 工具选择
 
-Review full frame plus matching 100% and nearest-neighbour 200% crops of the core, crossed star, knots, weak outer tail and empty sky. Match display limits. Distinguish actual displacement, chroma suppression and denoising. Check negative streaks, duplicate stars, clipping, tail continuity and noise on multiple scales. A correlation used to choose tiles is selection evidence. Reserve further exposures for an independent claim. Reject changes that hide measured filaments, create halos or join unsupported gaps. Keep the stronger control if trade-offs remain.
+Skill 可以单独使用。没有 CometFlow 时按上面流程使用已有可靠软件，并说明哪些环节无法验证。若已安装，先核对 `cometflow --help`。以下为 0.1.0a1 的操作约定。
 
-Return one recommendation with local paths, exposure counts, parameters, limitations and observed regressions. Explain how measurements differ from estimates and presentation. For difficult cases read [field notes](references/field-notes.md).
+- CLI 支持同夜、同传感器几何的 2D 单色 FITS，L、RGB 或 LRGB，每滤镜至少 4 帧。确认 EXPTIME、DATE-OBS、FILTER。单波段可显式映射为 L。仅有 L 和 G 时不得冒充 RGB。彩色需共用星场网格或已测的逐帧 star_shift。
+- 已按恒星对齐时运行 `cometflow init lights plan.json --registered --track X0 Y0 X1 Y1 --sky X Y W H`。将符号换成实测值。按筛选前首末曝光中点线性插值，人工检查每帧。第一行在上，零基 x、y。使用 crop 时把 head 和 sky 转为裁片局部坐标，tail 按输出网格。一个 sky 框扣常数，至少四个分散且非共线的框拟合平面，每边至少 8 像素。
+- 保留本地有效计划。第一次不设 tail，运行 `cometflow stack plan.json control`。仅在确有跨滤镜对应结构时，给候选计划添加 `tail` 矩形并运行 `cometflow stack candidate.json trial`。单次只改一个变量。CLI 只能对通道积分做局部配准，无法代替逐帧时变流场或自动解决全部星晕。
+
+## 复核一组结果
+
+在本 Skill 目录运行 `python -B scripts/review.py trial/report.json`（仅需 Python 3 标准库）。英文加 `--lang en`。路径替换为实际报告位置。只读摘要会列出最值得抽查的帧、两种覆盖不足比例和最终是否使用补偿。只有报告时，不给出已通过视觉验收的结论。
+
+- 比较同一次候选的 before.png 和 photo.png。核对各滤镜 FITS 的 COUNT、AVAILABLE、STARS、HALF0/1、N0/1 和移动波段 FLOW。按[实战诊断表](references/field-notes.md)追溯缺测区及回退。不能拿候选数量代替实际应用范围。
+- 在相同裁切、黑白点、方向与亮度下，打开全图、100% 原像素和 200% 最近邻局部。至少看彗核、交叠亮星、尾束、微弱尾端与外围天空。发现暗尾、彩边、黑洞、虚假丝状纹理、边界或饱和断层时回退对应环节。若未改善，保留原版。
+- 最后给出一个推荐、证据、仍有疑问的位置和本地入口。分开写实测、算法估计和摄影呈现。记录曝光数与总时间、参考时刻、参数差异、负结果和未验证内容。不要自行追加海报、压缩包或公开发布。

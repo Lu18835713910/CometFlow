@@ -1,5 +1,12 @@
 # Changes
 
+## Skill 0.2.0 · 中文优先 / Chinese by default
+
+- Switch between Chinese and English within one Skill. Add symptom-based checks and examples from Leonard reviews.
+- Add a read-only, bilingual stack-report reader with no third-party dependencies. Distinguish window matches from pixels actually used.
+- Feature an original Leonard photograph on both homepages. See [image credits](NOTICE.md).
+- CLI and image processing remain at 0.1.0a1.
+
 ## 0.1.0a1 · experimental prerelease
 
 - Add a CPU FITS workflow with plan creation, optional matched master calibration, two reference frames, separate stellar estimates, count maps and 16-bit output.

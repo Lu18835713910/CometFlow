@@ -1,15 +1,30 @@
-# Field decisions
+# 从成片症状回到观测证据
 
-These lessons come from C/2021 A1 project review records and engineering tests. They are hypotheses to test on a new night.
+每次只改一个因素。先选一个出问题的位置和一个相邻正常位置。记录母版坐标、原始帧号、滤镜、时间窗和显示曲线。若没有对应输入，写明无法判定。
 
-| Symptom | Discriminating test | Conservative action |
+| 现象 | 最有信息量的检查 | 采用或回退 |
 |---|---|---|
-| Green or magenta parallel filaments | In head coordinates compare same-band early/late halves, then compare filters. Inspect transverse and longitudinal residuals separately. | Use locally repeatable offsets only. If there is no shared tracer keep the colour difference, label the time interval or provide mono. |
-| A thin filament slides along itself | Examine competing correlation peaks and reverse registration. | Require distinctive knots and an improvement on held-out data. No motion solution for a featureless ridge. |
-| Dark spot beside a bright star | Inspect the unwarped frame, mask occupancy and star-only residual at the same location. | Revisit mask width and temporal support. A local brightness estimate cannot reveal hidden detail. |
-| Coloured dots in a trail | Blink the star-only layer in sky coordinates. A moving knot can pass a single-frame compactness test. | Require repeated stellar positions. Check the result on both sides of the aperture. |
-| Bright core with a displaced peak | Measure unsaturated areas at several levels and compare channel timing. | Keep the measured centre or use stable wing centroids. Never transfer Leonard's historical nine-pixel correction. |
-| Apparent improvement limited to a smaller image | Compare native-pixel band differences on disjoint frames under matched transfer curves. | Report the supported scale and any residual blur. |
-| Broad horizon gradient or mottling | Move sky samples beyond the entire swept object and inspect the model. | Prefer a constant if the plane removes real dust. Keep diagnostics for flat errors and unmatched dark current. |
+| 青紫、红绿平行尾丝 | 彗头系内分别比较同波段早晚组、跨波段组。再看只改几何、只降色度和未改三者 | 仅共同亮结支持的区域考虑几何配准。若只在降色度后消失，记录为色度抑制 |
+| 某股尾束沿自身滑动 | 沿尾与垂直尾向各取剖面，检查次峰、反向位移及窗口边缘 | 沿直线缺乏锚点时，不能靠高相关确认纵向位移。缩短积分或退回彗头系 |
+| 亮星后方有暗洞 | 将星层、未遮罩帧、遮罩和贡献数按同一坐标闪烁。观察暗斑跟星走还是跟彗走 | 先缩小误遮范围，再检查其他曝光是否覆盖。邻域亮度估计不支持暗洞内的细节结论 |
+| 彗尾旁冒出彩色点 | 在恒星系闪烁单帧。单张紧致峰也可能是移动亮结 | 要求恒星位置可重复。慢移天体还须看邻近时间窗，防止误判为星 |
+| 近核发白或不圆 | 查原始饱和平台、不同等面积轮廓重心及曝光时差。保留未经修正的中心 | 饱和区只能压缩显示，不能恢复缺失峰形。不要固定扣除任何历史偏移 |
+| 星点偏心或亮星彩边 | 比较单帧、恒星系积分和最终融合的星宽、偏心率与各色质心。区分导星、插值及色差 | 对分区实测 PSF 做有界试验。未测 PSF 时不启用 RL。先排除配准误差 |
+| 背景更净，尾束更软 | 相同显示范围比较线性积分、降噪前后、全时段和短窗的原像素剖面。共同遮星后比较外围区域 | 同时报区域中位数差异及 1.4826 × MAD。背景波动含残余结构。若弱束丢失则降低降噪 |
+| 尾端突然消失或新生扭结 | 对照有效视野、奇偶组与同滤镜原片。检查背景模型是否含真实尾束 | 原片有重复证据才保留。覆盖不足处不外推、不接续 |
 
-Leonard reviews flagged a weak top edge on Dec 21, a repeatable kink on Dec 24, insufficient colour on Dec 26 and a star-mask overlap on Dec 29. Dec 25 used a separate locally timed V7 workflow. These are historical observations, not regression results for this package. The CLI aligns channel stacks. It does not implement the original per-exposure V7 optical model.
+## 如何解读 CometFlow 0.1.0a1
+
+1. 对各滤镜检查 AVAILABLE（落在传感器上的几何支持）与 COUNT（遮罩及拒绝后保留数）。任一滤镜少于两帧已计入相应比例。两项有重叠，不可相加。几何支持不足会在成片显示黑边。其余低 COUNT 区可能显示去星残差的均值，不能测量被挡住的细丝。
+2. HALF0、HALF1 是按时间交错的两组积分，N0、N1 是对应计数。检查两组是否覆盖同一段尾束。校准、星点投票和参数选择有共享，筛选过的留出组不等于独立检验。
+3. motion 内 accepted 只表示一个记录窗口通过局部筛选。decisions.used_pixels 为最终权重大于零的像素数，等于零就没有采用该通道的位移。gain 是候选有效区域的相关增量，缺值说明没有足够样本评估。它不是分辨率增益。FLOW 三层为采样偏移 dx、dy 和混合权重。核对权重是否实际覆盖声称改善的部位。
+
+## Leonard 十夜复盘
+
+这些是历史摄影审片记录。当前通用工具没有复现整套 Leonard 工程。
+
+- 12 月 21 日上边缘局部，交错曝光组在 4–13 像素差分尺度的相关从彗头系 0.703 变为补偿候选 0.487。该处优先保留未补偿观测。24 日扭结在 L 内也出现，同尺度候选从 0.641 变为 0.727。两晚给出不同结论。
+- 25 日 V7 的 34 帧分时曝光需要区分局部纵向与横向偏移。原 L 通道坐标已含约 9 像素中心修正，先查变换链，避免二次扣减。历史值不能直接迁移。
+- 26 日缺少完整颜色，保留单色。29 日亮星与尾缘交叠，曾有星晕排除和局部估计共同造成的暗斑。亮度衔接改善不能证明遮挡处结构。30 日弱尾要区分主束与不可重复的细纹。
+
+**建议结论格式**　给出采用的方案、具体窗口及依据、退回的方案和原因、未验证项。用一句话说清用户应先打开哪张图、放大看哪里。
